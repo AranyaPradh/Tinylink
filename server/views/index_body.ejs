@@ -1,0 +1,145 @@
+<!-- Create Form Card -->
+<div class="bg-white shadow-md rounded-xl p-6 mb-8">
+  <h2 class="text-xl font-semibold mb-4 text-gray-700">Create Short Link</h2>
+
+  <form id="createForm" class="space-y-4">
+    <input
+      type="text"
+      name="url"
+      placeholder="Long URL (https://...)"
+      required
+      class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-primary focus:border-primary"
+    >
+
+    <input
+      type="text"
+      name="code"
+      placeholder="Custom code (optional)"
+      class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-primary focus:border-primary"
+    >
+
+    <button
+      type="submit"
+      class="bg-primary hover:bg-primaryHover text-white font-semibold px-4 py-2 rounded-lg w-full transition"
+    >
+      Create
+    </button>
+  </form>
+
+  <p id="msg" class="text-sm text-center mt-2 text-gray-600"></p>
+</div>
+
+<!-- Links Table -->
+<div class="bg-white shadow-md rounded-xl p-6">
+  <h2 class="text-xl font-semibold mb-4 text-gray-700">All Links</h2>
+
+  <table class="w-full table-auto text-sm">
+    <thead class="bg-gray-100">
+      <tr>
+        <th class="p-2 text-left">Code</th>
+        <th class="p-2 text-left">URL</th>
+        <th class="p-2 text-left">Clicks</th>
+        <th class="p-2 text-left">Last Clicked</th>
+        <th class="p-2 text-left">Actions</th>
+      </tr>
+    </thead>
+    <tbody id="linksTableBody"></tbody>
+  </table>
+</div>
+
+<script>
+async function loadLinks() {
+  const res = await fetch("/api/links");
+  const links = await res.json();
+  const tbody = document.getElementById("linksTableBody");
+  tbody.innerHTML = "";
+
+  if (links.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="5" class="text-center py-4 text-gray-500">No links found</td>
+      </tr>
+    `;
+    return;
+  }
+
+  links.forEach(link => {
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td class="p-2 font-semibold">${link.code}</td>
+
+      <td class="p-2 max-w-[250px] truncate" title="${link.url}">
+        ${link.url}
+      </td>
+
+      <td class="p-2">${link.clicks}</td>
+
+      <td class="p-2">${link.last_clicked || "-"}</td>
+
+      <td class="p-2 flex gap-2">
+        <a
+          href="/code/${link.code}"
+          class="text-primary font-medium hover:underline"
+        >Stats</a>
+
+        <a
+          href="/${link.code}"
+          target="_blank"
+          class="text-green-600 font-medium hover:underline"
+        >Open</a>
+
+        <button
+          onclick="delLink('${link.code}')"
+          class="text-red-600 font-medium hover:underline"
+        >Delete</button>
+      </td>
+    `;
+
+    tbody.appendChild(tr);
+  });
+}
+
+async function delLink(code) {
+  if (!confirm("Delete this link?")) return;
+  const res = await fetch("/api/links/" + code, { method: "DELETE" });
+  if (res.status === 204) loadLinks();
+}
+
+document.querySelector("#createForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const form = e.target;
+  const payload = { url: form.url.value, code: form.code.value };
+
+  const submitBtn = form.querySelector("button");
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Creating...";
+
+  const res = await fetch("/api/links", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  const msg = document.getElementById("msg");
+
+  if (res.status === 201) {
+    msg.textContent = "Link created successfully!";
+    msg.classList.remove("text-red-600");
+    msg.classList.add("text-green-600");
+    form.reset();
+    loadLinks();
+  } else {
+    const json = await res.json().catch(() => ({ error: "Server error" }));
+    msg.textContent = json.error || "Error";
+    msg.classList.remove("text-green-600");
+    msg.classList.add("text-red-600");
+  }
+
+  submitBtn.disabled = false;
+  submitBtn.textContent = "Create";
+});
+
+loadLinks();
+</script>
+

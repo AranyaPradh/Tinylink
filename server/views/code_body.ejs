@@ -1,0 +1,27 @@
+<div class="bg-white shadow-md rounded-xl p-6">
+  <h2 class="text-xl font-semibold mb-4 text-gray-700">
+    Stats for: <span class="text-primary"><%= link.code %></span>
+  </h2>
+
+  <p class="mb-2">
+    <strong>Short URL:</strong>
+    <a href="<%= baseUrl %>/<%= link.code %>" class="text-primary underline">
+      <%= baseUrl %>/<%= link.code %>
+    </a>
+  </p>
+
+  <p class="mb-2">
+    <strong>Target URL:</strong>
+    <span class="break-all"><%= link.url %></span>
+  </p>
+
+  <p class="mb-2">
+    <strong>Total Clicks:</strong> <%= link.clicks %>
+  </p>
+
+  <p class="mb-4">
+    <strong>Last Clicked:</strong> <%= link.last_clicked || "-" %>
+  </p>
+
+  <a href="/" class="text-primary font-medium hover:underline">← Back to Dashboard</a>
+</div>
